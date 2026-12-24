@@ -2,10 +2,10 @@
 
 > 별도 앱 설치나 백엔드 없이 브라우저에서 **Web Bluetooth**로 58mm 감열 프린터에 직접 인쇄하는 웹 노트 도구
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0172ad?style=flat-square)](https://bejuryu.github.io/papernote/)
-[![Web Bluetooth](https://img.shields.io/badge/API-Web%20Bluetooth-2e6b3e?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API)
-[![No Build](https://img.shields.io/badge/Stack-Vanilla%20ES%20Modules-3f3c36?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules)
-[![AI Assisted](https://img.shields.io/badge/Developed%20with-AI-6b655a?style=flat-square)](#참고)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2ea44f?logo=githubpages&logoColor=white)](https://bejuryu.github.io/papernote/)
+[![Web Bluetooth](https://img.shields.io/badge/API-Web%20Bluetooth-0082FC?logo=bluetooth&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API)
+[![No Build](https://img.shields.io/badge/Stack-Vanilla%20ES%20Modules-323330?logo=javascript&logoColor=F7DF1E)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules)
+[![AI Assisted](https://img.shields.io/badge/Developed%20with-AI-8250df)](#참고)
 
 👉 **바로 사용하기**: [https://bejuryu.github.io/papernote/](https://bejuryu.github.io/papernote/)
 
@@ -38,7 +38,8 @@
 
 | 항목 | 요구 사항 |
 | :--- | :--- |
-| **브라우저** | Chrome 또는 Edge (데스크톱 · Android, Web Bluetooth 지원 필수) |
+| **브라우저** | Chrome 또는 Edge (Web Bluetooth 지원 필수) |
+| **동작 확인** | Windows 11 Chrome · Android Chrome · Linux Chrome ([설정 참고](#문제-해결)) *(macOS · iOS 미테스트)* |
 | **접속 프로토콜** | `https://` 또는 `http://localhost` |
 | **지원 프린터** | 58mm BLE 감열 프린터 (YHK / X6 · ISSC Transparent UART, 384px / 203 DPI) |
 
@@ -87,6 +88,32 @@ papernote/
 - **Core**: Vanilla JavaScript (ES Modules), Web Bluetooth API, OffscreenCanvas, `Intl.Segmenter`
 - **UI**: [Pico CSS v2](https://picocss.com/)
 - **Fonts & Data**: [Google Fonts](https://fonts.google.com/), [Galmuri](https://quiple.dev/galmuri), [Open-Meteo API](https://open-meteo.com/)
+
+---
+
+## 문제 해결
+
+### Linux Chrome에서 연결 실패 (`Unknown error when connecting to the device.`)
+
+Linux Chrome에서 프린터 검색은 되지만 연결이 실패하는 경우 아래 설정을 확인하세요.
+
+1. **Chrome 플래그 활성화** (변경 후 브라우저 재시작)
+   - `chrome://flags/#enable-experimental-web-platform-features` → **Enabled**
+   - `chrome://flags/#enable-web-bluetooth-new-permissions-backend` → **Enabled**
+2. **듀얼모드 프린터(YHK 등) LE 전용 고정 (BlueZ 5.82+)**
+   - YHK 등 일부 프린터는 Bluetooth Classic(SPP)과 BLE를 같은 MAC 주소로 동시에 지원합니다. Linux에서는 BlueZ가 Classic(BR/EDR)으로 먼저 연결을 시도하다 `org.bluez.Error.BREDR.ProfileUnavailable`로 실패할 수 있습니다. (`chrome://device-log`의 Bluetooth 필터로 확인 가능)
+   - `/etc/bluetooth/main.conf`의 `[General]` 섹션에 `Experimental = true`를 추가(`ControllerMode = dual` 유지)하고 서비스를 재시작합니다.
+     ```bash
+     sudo systemctl restart bluetooth
+     ```
+   - `bluetoothctl`에서 해당 프린터만 LE 전용으로 고정합니다. (기존 오디오·마우스 기기에는 영향 없음)
+     ```bash
+     bluetoothctl
+     # scan on → 프린터 MAC 주소 확인 후 순서대로 입력:
+     # trust <MAC>
+     # bearer <MAC> le
+     # scan off
+     ```
 
 ---
 
