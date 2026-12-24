@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAPER NOTE</title>
+  <link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.1.1/css/pico.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="container app-header">
+    <div class="header-row">
+      <div class="brand"><strong>PAPER NOTE</strong></div>
+      <div class="header-right">
+        <div class="status-strip" role="status" aria-live="polite">
+          <span id="status-device">LINK OFF</span><span class="sep" aria-hidden="true">|</span>
+          <span id="status-volt">BATT --</span><span class="sep" aria-hidden="true">|</span>
+          <span id="status-paper">PAPER --</span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-refresh" type="button" data-action="poll" class="outline secondary" disabled>POLL</button>
+          <button id="btn-connect" type="button" data-action="connect">CONNECT</button>
+        </div>
+      </div>
+    </div>
+    <p id="unsupported-banner" class="error-banner" role="alert" hidden>
+      이 브라우저는 Web Bluetooth를 지원하지 않습니다. Chrome 또는 Edge에서 <code>http://localhost</code> 또는 <code>https://</code>로 접속해 주세요.
+    </p>
+  </header>
+
+  <main class="container studio-grid">
+    <section>
+      <article>
+        <form id="studio-form" novalidate>
+          <label>출력 템플릿
+            <select id="mode-select" name="mode">
+              <option value="todo" selected>오늘 할 일</option>
+              <option value="freetext">자유 메모</option>
+              <option value="weather">오늘 날씨</option>
+              <option value="timetable">시간표</option>
+              <option value="calendar">달력</option>
+            </select>
+          </label>
+
+          <div class="mode-form" data-mode="todo">
+            <div class="grid">
+              <label>제목 <input id="todo-title" name="title" type="text" /></label>
+              <label>날짜 <input id="todo-date" name="date" type="text" /></label>
+            </div>
+            <label>할 일 목록 (줄마다 체크박스 생성, <code>[x]</code> 완료 · <code>**굵게**</code> 지원)
+              <textarea id="todo-items" name="items" rows="5">[x] 아침 물 한 잔 마시기
+[ ] 우유 · 계란 장보기
+[ ] 택배 확인하기
+[ ] 저녁 산책 20분</textarea>
+            </label>
+          </div>
+
+          <div class="mode-form" data-mode="freetext" hidden>
+            <label>메모 내용 (<code>#</code> 제목, <code>**굵게**</code>, <code>- [ ]</code> 체크, <code>| 표 |</code>, <code>---</code> 구분선)
+              <textarea id="ft-text" name="text" rows="8"># 오늘의 메모
+---
+- [x] 오전 **회의 자료** 정리
+- [ ] 저녁 장보기 목록 확인
+> 급할수록 천천히, 한 번에 하나씩.
+
+| 시간 | 일정 | 비고 |
+|:---|:---|---:|
+| 10:00 | 팀 미팅 | 회의실 |
+| 15:00 | 치과 예약 | 신분증 |</textarea>
+            </label>
+            <div class="grid align-row">
+              <label>정렬
+                <select id="ft-align" name="align">
+                  <option value="left" selected>왼쪽</option>
+                  <option value="center">가운데</option>
+                  <option value="right">오른쪽</option>
+                </select>
+              </label>
+              <label class="check-align"><input id="ft-markdown" name="markdown" type="checkbox" checked /> Markdown 문법 적용</label>
+            </div>
+          </div>
+
+          <div class="mode-form" data-mode="weather" hidden>
+            <label>도시 검색
+              <div role="group">
+                <input id="wt-city" name="city" type="text" placeholder="영문 도시명 (예: Seoul, Busan, Tokyo)" />
+                <button id="wt-fetch" type="button" data-action="fetch-weather" class="secondary">실시간 조회</button>
+              </div>
+            </label>
+            <div class="grid">
+              <label>현재 기온 (°C) <input id="wt-temp" name="temp" type="number" value="18" /></label>
+              <label>날씨 아이콘
+                <select id="wt-cond" name="cond">
+                  <option value="sun" selected>맑음</option>
+                  <option value="cloud">구름 많음</option>
+                  <option value="rain">비</option>
+                  <option value="snow">눈</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid">
+              <label>최저 / 최고 <input id="wt-minmax" name="minmax" type="text" value="최저 12°C / 최고 22°C" /></label>
+              <label>강수 · 습도 <input id="wt-extra" name="extra" type="text" value="강수 10% · 습도 50%" /></label>
+            </div>
+          </div>
+
+          <div class="mode-form" data-mode="timetable" hidden>
+            <div class="grid">
+              <label>제목 <input id="tt-title" name="ttTitle" type="text" /></label>
+              <label>부제 / 날짜 <input id="tt-date" name="ttDate" type="text" /></label>
+            </div>
+            <label>시간표 항목 (<code>시간 | 내용</code> 형식, <code>**굵게**</code> 지원)
+              <textarea id="tt-items" name="ttItems" rows="6">09:00 | 아침 루틴 · 이메일 확인
+10:00 | **팀 주간 회의** (회의실 A)
+12:00 | 점심 식사
+14:00 | 프로젝트 집중 작업
+16:30 | 코드 리뷰 · 정리
+19:00 | 저녁 운동 30분</textarea>
+            </label>
+          </div>
+
+          <div class="mode-form" data-mode="calendar" hidden>
+            <div class="grid">
+              <label>연 / 월 <input id="cal-month" name="calMonth" type="month" /></label>
+              <label>시작 요일
+                <select id="cal-week-start" name="calWeekStart">
+                  <option value="0" selected>일요일 시작</option>
+                  <option value="1">월요일 시작</option>
+                </select>
+              </label>
+            </div>
+            <label><input id="cal-highlight-today" name="calHighlightToday" type="checkbox" checked /> 오늘 날짜 반전 강조</label>
+            <label>일정 메모 (<code>일: 내용</code> 형식으로 입력 시 달력에 표시)
+              <textarea id="cal-notes" name="calNotes" rows="3">24: 크리스마스 이브
+25: 성탄절
+31: 연말 정리</textarea>
+            </label>
+          </div>
+
+          <details>
+            <summary>폰트 · 렌더링 설정</summary>
+            <div class="grid">
+              <label>
+                <span class="label-bar">기본 크기 <output id="opt-font-size-val" for="opt-font-size"></output></span>
+                <input id="opt-font-size" name="fontSize" data-range="FONT_SIZE" type="range" />
+              </label>
+              <label>
+                <span class="label-bar">1-bit 임계값
+                  <span class="threshold-meta">
+                    <output id="opt-threshold-val" for="opt-threshold"></output>
+                    <button id="btn-auto-threshold" type="button" data-action="auto-threshold" class="chip-btn" aria-pressed="true">AUTO</button>
+                  </span>
+                </span>
+                <input id="opt-threshold" name="threshold" data-range="THRESHOLD" type="range" />
+              </label>
+            </div>
+            <fieldset class="inline-checks">
+              <label><input id="opt-bold" name="bold" type="checkbox" checked /> 굵게 (Bold)</label>
+              <label><input id="opt-sprocket" name="sprocket" type="checkbox" /> 양쪽 스프로킷 테두리</label>
+            </fieldset>
+            <label>카탈로그 검색 <input id="font-search" type="search" placeholder="예: Galmuri, Do Hyeon, Special Elite..." /></label>
+            <label>폰트 선택 <select id="font-select"></select></label>
+            <label>Google Fonts 직접 추가
+              <div role="group">
+                <input id="font-custom" type="text" placeholder="정확한 패밀리명 입력 (예: Gaegu)" />
+                <button id="btn-load-gfont" type="button" data-action="load-gfont" class="outline secondary">불러오기</button>
+              </div>
+              <small id="font-feedback" class="field-hint status-err" hidden></small>
+            </label>
+            <label>로컬 폰트 파일 (.ttf / .otf / .woff / .woff2)
+              <input id="font-file" type="file" accept=".ttf,.otf,.woff,.woff2" />
+            </label>
+          </details>
+
+          <details>
+            <summary>프린터 설정 · 유틸리티 · 통신 로그</summary>
+            <div class="grid">
+              <label>
+                <span class="label-bar">발열 농도 <output id="opt-density-val" for="opt-density"></output></span>
+                <input id="opt-density" name="density" data-range="DENSITY" type="range" />
+              </label>
+              <label>
+                <span class="label-bar">배출 줄 수 <output id="opt-feed-val" for="opt-feed"></output></span>
+                <input id="opt-feed" name="feedLines" data-range="FEED_LINES" type="range" />
+              </label>
+            </div>
+            <fieldset class="stack-checks">
+              <label><input id="opt-ack" name="ack" type="checkbox" checked /> Write ACK 흐름 제어 사용 (권장)</label>
+              <small id="ack-hint" class="field-hint"></small>
+              <label><input id="opt-scan-all" name="scanAll" type="checkbox" /> 전체 BLE 장치 스캔 (프린터가 목록에 없을 때)</label>
+            </fieldset>
+            <div class="grid utility-actions">
+              <button id="btn-feed" type="button" data-action="feed" class="outline secondary" disabled>용지 배출 (FEED)</button>
+              <button id="btn-test-pattern" type="button" data-action="test-pattern" class="outline secondary" disabled>테스트 패턴 인쇄</button>
+            </div>
+            <pre id="ble-log" class="log-box">READY. [CONNECT]를 눌러 BLE 열전사 프린터를 선택하세요.</pre>
+          </details>
+        </form>
+      </article>
+    </section>
+
+    <aside>
+      <article class="preview-card">
+        <header class="preview-header">
+          <strong>PAPER PREVIEW</strong>
+          <output id="preview-meta" class="preview-meta"></output>
+        </header>
+        <div class="paper-stage">
+          <div class="paper-sheet"><canvas id="preview-canvas"></canvas></div>
+        </div>
+        <footer class="print-dock">
+          <div class="dock-meta-row">
+            <output id="print-status" class="status-caption" aria-live="polite">OFFLINE — 프린터 연결 대기 중</output>
+            <output id="dock-meta" class="dock-meta"></output>
+          </div>
+          <progress id="print-progress" value="0" max="100" hidden></progress>
+          <div class="print-action-row">
+            <button id="btn-print" type="button" data-action="print" disabled>PRINT</button>
+            <button id="btn-cancel" type="button" data-action="cancel" class="outline secondary" disabled>STOP</button>
+          </div>
+        </footer>
+      </article>
+    </aside>
+  </main>
+
+  <footer class="container app-footer">
+    <span>PAPER NOTE · 58mm BLE Thermal (384px · 203 DPI · YHK / X6 · ISSC UART)</span>
+    <a href="https://github.com/bejuryu/papernote" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
